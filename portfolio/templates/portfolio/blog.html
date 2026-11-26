@@ -35,6 +35,7 @@
                 <time class="eyebrow d-block mb-2" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j E Y" }}</time>
                 <h2><a class="project-link" href="{% url 'portfolio:post_detail' post.slug %}">{{ post.title }}</a></h2>
                 <p>{{ post.body|striptags|truncatewords:30 }}</p>
+                <p class="small mt-3">Комментарии: {{ post.comments_count }}</p>
             </article>
         {% empty %}
             {% if query or year %}

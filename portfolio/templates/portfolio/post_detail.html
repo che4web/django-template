@@ -18,4 +18,32 @@
             <div class="blog-post">{{ post.body|rich_text }}</div>
         </div>
     </article>
+    {% if not preview %}
+        <section id="comments" class="blog-list mt-5" aria-labelledby="comments-title">
+            <h2 id="comments-title" class="h3 fw-bold mb-3">Комментарии: {{ post.comments_count }}</h2>
+            <div class="d-grid gap-3 mb-4">
+                {% for comment in comments %}
+                    <article class="blog-post">
+                        <p class="mb-2"><strong>{{ comment.name }}</strong> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E Y, H:i" }}</time></p>
+                        <p>{{ comment.text|linebreaksbr }}</p>
+                    </article>
+                {% empty %}
+                    <p>Пока нет комментариев. Напишите первый!</p>
+                {% endfor %}
+            </div>
+            <form method="post" action="{% url 'portfolio:post_detail' post.slug %}#comments" class="blog-post">
+                {% csrf_token %}
+                <h3 class="h5">Оставить комментарий</h3>
+                {{ comment_form.non_field_errors }}
+                {% for field in comment_form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                <button class="btn btn-accent" type="submit">Отправить</button>
+            </form>
+        </section>
+    {% endif %}
 {% endblock %}

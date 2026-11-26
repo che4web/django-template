@@ -44,6 +44,23 @@ class Post(models.Model):
         return self.title
 
 
+class Comment(models.Model):
+    post = models.ForeignKey(
+        Post, on_delete=models.CASCADE, related_name="comments", verbose_name="Статья"
+    )
+    name = models.CharField("Имя", max_length=100)
+    text = models.TextField("Комментарий", max_length=2000)
+    created_at = models.DateTimeField("Дата", auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "комментарий"
+        verbose_name_plural = "комментарии"
+
+    def __str__(self):
+        return f"{self.name} — {self.post}"
+
+
 class Project(models.Model):
     title = models.CharField("Название", max_length=200)
     slug = models.SlugField("Адрес", unique=True, help_text="Латинские буквы, цифры, дефисы и подчёркивания.")

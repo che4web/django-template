@@ -3,11 +3,12 @@ import re
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
-from .forms import ContactForm, PostForm
+from .forms import CommentForm, ContactForm, PostForm
 from .models import Post, Project
 
 
@@ -38,7 +39,9 @@ def contacts(request):
 
 
 def blog(request):
-    posts = Post.objects.filter(is_published=True, published_at__lte=timezone.now())
+    posts = Post.objects.filter(is_published=True, published_at__lte=timezone.now()).annotate(
+        comments_count=Count("comments")
+    ).order_by("-published_at", "-id")
     years = posts.dates("published_at", "year", order="DESC")
     query = request.GET.get("q", "").strip()
     year = request.GET.get("year", "").strip()
@@ -73,9 +76,22 @@ def blog(request):
 
 def post_detail(request, slug):
     post = get_object_or_404(
-        Post, slug=slug, is_published=True, published_at__lte=timezone.now()
+        Post.objects.annotate(comments_count=Count("comments")),
+        slug=slug, is_published=True, published_at__lte=timezone.now()
     )
-    return render(request, "portfolio/post_detail.html", {"post": post})
+    if request.method == "POST":
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.save()
+            return redirect(reverse("portfolio:post_detail", args=[post.slug]) + "#comments")
+    else:
+        form = CommentForm()
+    return render(
+        request, "portfolio/post_detail.html",
+        {"post": post, "comments": post.comments.all(), "comment_form": form},
+    )
 
 
 @login_required

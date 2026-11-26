@@ -12,7 +12,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import ContactMessage, Post, Project, ProjectImage, SiteSetting
+from .models import Comment, ContactMessage, Post, Project, ProjectImage, SiteSetting
 
 
 class AuthorAccountTests(TestCase):
@@ -200,6 +200,60 @@ class BlogTests(TestCase):
         self.assertContains(
             self.client.get(reverse("portfolio:post_detail", args=["new-post"])), "Содержание"
         )
+
+    def test_comment_submission_and_escaping(self):
+        client = Client(enforce_csrf_checks=True)
+        url = reverse("portfolio:post_detail", args=[self.posts[0].slug])
+        data = {"name": "Читатель", "text": '<script>alert("xss")</script>\nСпасибо!'}
+        self.assertEqual(client.post(url, data).status_code, 403)
+        client.get(url)
+        data["csrfmiddlewaretoken"] = client.cookies["csrftoken"].value
+        response = client.post(url, data)
+        self.assertRedirects(response, url + "#comments", fetch_redirect_response=False)
+        self.assertEqual(Comment.objects.filter(post=self.posts[0]).count(), 1)
+        page = client.get(url)
+        self.assertContains(page, "Читатель")
+        self.assertContains(page, "&lt;script&gt;")
+        self.assertNotContains(page, '<script>alert("xss")</script>')
+        client.get(url)
+        self.assertEqual(Comment.objects.filter(post=self.posts[0]).count(), 1)
+
+    def test_invalid_comment_and_unpublished_post(self):
+        url = reverse("portfolio:post_detail", args=[self.posts[0].slug])
+        response = self.client.post(url, {"name": "", "text": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["comment_form"].errors)
+        self.assertFalse(Comment.objects.exists())
+        for post in (self.draft, self.future):
+            response = self.client.post(
+                reverse("portfolio:post_detail", args=[post.slug]),
+                {"name": "Читатель", "text": "Привет"},
+            )
+            self.assertEqual(response.status_code, 404)
+        self.assertFalse(Comment.objects.exists())
+
+    def test_comments_can_be_managed_in_admin(self):
+        comment = Comment.objects.create(post=self.posts[0], name="Гость", text="Спасибо")
+        self.client.force_login(
+            get_user_model().objects.create_superuser("comment-admin", password="test-password")
+        )
+        response = self.client.get(reverse("admin:portfolio_comment_changelist"))
+        self.assertContains(response, comment.name)
+
+    def test_comment_counts_on_blog_and_post(self):
+        Comment.objects.create(post=self.posts[0], name="Аня", text="Первый")
+        Comment.objects.create(post=self.posts[0], name="Иван", text="Второй")
+        Comment.objects.create(post=self.posts[1], name="Гость", text="Привет")
+        response = self.client.get(reverse("portfolio:blog"))
+        counts = {post.pk: post.comments_count for post in response.context["page_obj"]}
+        self.assertEqual(counts[self.posts[0].pk], 2)
+        self.assertEqual(counts[self.posts[1].pk], 1)
+        self.assertEqual(counts[self.posts[2].pk], 0)
+        self.assertContains(response, "Комментарии: 2")
+        detail = self.client.get(reverse("portfolio:post_detail", args=[self.posts[0].slug]))
+        self.assertContains(detail, "Комментарии: 2")
+        response = self.client.get(reverse("portfolio:blog"), {"q": "Запись 0"})
+        self.assertEqual(response.context["page_obj"][0].comments_count, 2)
 
 
 class SiteSettingsTests(TestCase):

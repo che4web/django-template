@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 
-from .models import ContactMessage, Post
+from .models import Comment, ContactMessage, Post
 
 
 class ContactForm(forms.ModelForm):
@@ -12,6 +12,16 @@ class ContactForm(forms.ModelForm):
             "name": forms.TextInput(attrs={"class": "form-control"}),
             "email": forms.EmailInput(attrs={"class": "form-control"}),
             "message": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
+        }
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["name", "text"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "text": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
         }
 
 
