@@ -1,10 +1,12 @@
+{% load cropping %}
 <div class="row row-cols-1 row-cols-md-2 g-4">
     {% for project in projects %}
         <div class="col">
             <article class="card project-card h-100">
                 <div class="project-cover" aria-hidden="true">
                     {% if project.cover %}
-                        <img src="{{ project.cover.url }}" alt="" width="560" height="280">
+                        {% cropped_thumbnail project "cover_crop" upscale=True as cover_url %}
+                        <img src="{{ cover_url|default:project.cover.url }}" alt="" width="560" height="280">
                     {% else %}
                         <span>✦</span>
                     {% endif %}

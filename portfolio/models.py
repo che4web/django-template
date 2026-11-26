@@ -1,4 +1,6 @@
 from django.db import models
+from django_ckeditor_5.fields import CKEditor5Field
+from image_cropping import ImageRatioField
 
 
 class SiteSetting(models.Model):
@@ -18,13 +20,22 @@ class Project(models.Model):
     title = models.CharField("Название", max_length=200)
     slug = models.SlugField("Адрес", unique=True, help_text="Латинские буквы, цифры, дефисы и подчёркивания.")
     description = models.TextField("Краткое описание")
-    details = models.TextField("О проекте")
+    details = CKEditor5Field("О проекте")
     technology = models.CharField("Технологии", max_length=200)
     cover = models.ImageField(
         "Обложка",
         upload_to="project_covers/",
         blank=True,
-        help_text="Загрузите изображение для карточки проекта. Поле необязательно.",
+        help_text=(
+            "Загрузите обложку и нажмите «Сохранить и продолжить редактирование». "
+            "После сохранения ниже появится выбор области кадрирования."
+        ),
+    )
+    cover_crop = ImageRatioField(
+        "cover",
+        "1120x560",
+        verbose_name="Кадрирование обложки",
+        help_text="Выделите область изображения и сохраните проект.",
     )
 
     class Meta:

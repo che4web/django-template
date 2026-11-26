@@ -1,4 +1,5 @@
 from django.contrib import admin
+from image_cropping import ImageCroppingMixin
 
 from .models import ContactMessage, Project, ProjectImage, SiteSetting
 
@@ -15,7 +16,7 @@ class ProjectImageInline(admin.TabularInline):
 
 
 @admin.register(Project)
-class ProjectAdmin(admin.ModelAdmin):
+class ProjectAdmin(ImageCroppingMixin, admin.ModelAdmin):
     list_display = ["title", "slug", "technology"]
     search_fields = ["title", "technology"]
     inlines = [ProjectImageInline]

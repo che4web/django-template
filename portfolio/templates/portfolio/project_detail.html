@@ -1,4 +1,6 @@
 {% extends "portfolio/base.html" %}
+{% load portfolio_filters %}
+{% load cropping %}
 
 {% block title %}{{ project.title }}{% endblock %}
 
@@ -14,7 +16,8 @@
                 <div class="project-detail-cover">
                     <div class="project-cover" aria-hidden="true">
                         {% if project.cover %}
-                            <img src="{{ project.cover.url }}" alt="" width="560" height="280">
+                            {% cropped_thumbnail project "cover_crop" upscale=True as cover_url %}
+                            <img src="{{ cover_url|default:project.cover.url }}" alt="" width="560" height="280">
                         {% else %}
                             <span>✦</span>
                         {% endif %}
@@ -25,7 +28,7 @@
                 <div class="project-details">
                     <p class="project-meta"><span class="project-tag">{{ project.technology }}</span></p>
                     <h2>О проекте</h2>
-                    <p>{{ project.details|linebreaksbr }}</p>
+                    <div>{{ project.details|rich_text }}</div>
                 </div>
             </div>
         </div>

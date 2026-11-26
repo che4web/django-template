@@ -1,5 +1,7 @@
 from io import BytesIO
+import re
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote
 
 from PIL import Image
 from django.contrib.auth import get_user_model
@@ -62,8 +64,10 @@ class ProjectTests(TestCase):
             description="Краткое описание",
             details="Подробности проекта",
             technology="Django",
-            cover="project_covers/city.png",
         )
+        output = BytesIO()
+        Image.new("RGB", (120, 100), "red").save(output, format="PNG")
+        self.project.cover.save("city.png", SimpleUploadedFile("city.png", output.getvalue()))
 
     def test_project_is_shown_on_both_lists_and_detail(self):
         url = reverse("portfolio:project_detail", args=[self.project.slug])
@@ -73,7 +77,7 @@ class ProjectTests(TestCase):
             self.assertContains(response, url)
         response = self.client.get(url)
         self.assertContains(response, self.project.details)
-        self.assertContains(response, "/media/project_covers/city.png")
+        self.assertContains(response, "/media/project_covers/")
         self.assertContains(response, 'aria-current="location"')
 
     def test_editing_project_updates_all_pages(self):
@@ -85,6 +89,44 @@ class ProjectTests(TestCase):
             reverse("portfolio:project_detail", args=[self.project.slug]),
         ):
             self.assertContains(self.client.get(url), "Новое название")
+
+    def test_rich_text_is_sanitized_on_detail_page(self):
+        self.project.details = (
+            '<p>Текст <strong>важный</strong> '
+            '<a href="https://example.com">ссылка</a></p>'
+            '<script>alert("xss")</script><img src=x onerror="alert(1)">'
+            '<a href="javascript:alert(1)">опасная ссылка</a>'
+        )
+        self.project.save()
+        response = self.client.get(reverse("portfolio:project_detail", args=[self.project.slug]))
+        self.assertContains(response, "<strong>важный</strong>", html=True)
+        self.assertContains(response, 'href="https://example.com"')
+        self.assertNotContains(response, "<script")
+        self.assertNotContains(response, 'onerror="alert(1)"')
+        self.assertNotContains(response, 'href="javascript:')
+
+    def test_admin_uses_ckeditor_for_project_details(self):
+        user = get_user_model().objects.create_superuser("rich-editor", password="test-password")
+        self.client.force_login(user)
+        response = self.client.get(reverse("admin:portfolio_project_change", args=[self.project.pk]))
+        self.assertContains(response, "django_ckeditor_5/dist/bundle.js")
+        self.assertContains(response, "django_ckeditor_5")
+        self.assertContains(response, "image_cropping/js/dist/image_cropping.min.js")
+        self.assertContains(response, 'data-field-name="cover"')
+        self.assertContains(response, 'data-image-field="cover"')
+        self.assertContains(response, "Сохранить и продолжить редактирование")
+
+    def test_cover_crop_generates_same_size_thumbnail(self):
+        self.project.cover_crop = "10,20,110,70"
+        self.project.save()
+        response = self.client.get(reverse("portfolio:project_detail", args=[self.project.slug]))
+        src = re.search(r'<img src="([^"]+)" alt="" width="560" height="280">', response.content.decode())
+        self.assertIsNotNone(src)
+        self.assertNotEqual(src.group(1), self.project.cover.url)
+        relative_name = unquote(src.group(1).removeprefix("/media/"))
+        with self.project.cover.storage.open(relative_name, "rb") as file:
+            with Image.open(file) as thumbnail:
+                self.assertEqual(thumbnail.size, (1120, 560))
 
     def test_empty_list_missing_project_and_cover(self):
         self.project.cover = ""
@@ -182,7 +224,7 @@ class ProjectTests(TestCase):
             reverse("portfolio:projects"),
             reverse("portfolio:project_detail", args=[self.project.slug]),
         ):
-            self.assertContains(self.client.get(url), self.project.cover.url)
+            self.assertContains(self.client.get(url), "/media/project_covers/")
 
     def test_contact_form_still_saves_messages(self):
         response = self.client.post(
