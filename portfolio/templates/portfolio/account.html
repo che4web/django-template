@@ -1,0 +1,40 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+    <header class="page-heading">
+        <p class="eyebrow">Кабинет автора</p>
+        <h1>Мои статьи</h1>
+        <p>Вы вошли как {{ user.get_username }}.</p>
+    </header>
+    {% for message in messages %}
+        <p class="alert alert-success" role="status">{{ message }}</p>
+    {% endfor %}
+    <div class="d-flex flex-wrap gap-3 mb-4">
+        <a class="btn btn-accent" href="{% url 'portfolio:post_create' %}">Написать статью</a>
+        <form method="post" action="{% url 'portfolio:logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary" type="submit">Выйти</button>
+        </form>
+    </div>
+    <div class="blog-list d-grid gap-3">
+        {% for post in posts %}
+            <article class="blog-post">
+                <p class="eyebrow mb-2">
+                    {% if not post.is_published %}Черновик
+                    {% elif post.published_at > now %}Запланировано
+                    {% else %}Опубликовано{% endif %}
+                    · {{ post.published_at|date:"j E Y, H:i" }}
+                </p>
+                <h2>{{ post.title }}</h2>
+                <div class="d-flex flex-wrap gap-3">
+                    <a class="project-link" href="{% url 'portfolio:post_edit' post.pk %}">Редактировать</a>
+                    <a class="project-link" href="{% url 'portfolio:post_preview' post.pk %}">Предпросмотр</a>
+                </div>
+            </article>
+        {% empty %}
+            <p>У вас пока нет статей. Создайте первую!</p>
+        {% endfor %}
+    </div>
+{% endblock %}

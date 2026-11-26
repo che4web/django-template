@@ -12,7 +12,7 @@ class SiteSettingAdmin(admin.ModelAdmin):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ["title", "slug", "published_at", "is_published"]
+    list_display = ["title", "author", "slug", "published_at", "is_published"]
     list_filter = ["is_published", "published_at"]
     search_fields = ["title", "body"]
 

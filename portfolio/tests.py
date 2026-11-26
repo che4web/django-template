@@ -8,11 +8,95 @@ from PIL import Image
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import ContactMessage, Post, Project, ProjectImage, SiteSetting
+
+
+class AuthorAccountTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.author = User.objects.create_user("author", password="test-password")
+        self.other = User.objects.create_user("other", password="test-password")
+        self.own = Post.objects.create(
+            author=self.author, title="Мой черновик", slug="own-draft", body="<p>Черновик</p>"
+        )
+        self.foreign = Post.objects.create(
+            author=self.other, title="Чужая статья", slug="other-post", body="<p>Текст</p>"
+        )
+
+    def test_login_redirects_and_safe_next(self):
+        url = reverse("portfolio:account")
+        self.assertRedirects(
+            self.client.get(url), f'{reverse("portfolio:login")}?next={url}',
+            fetch_redirect_response=False,
+        )
+        response = self.client.post(
+            reverse("portfolio:login"),
+            {"username": "author", "password": "test-password", "next": "https://evil.example/"},
+        )
+        self.assertRedirects(response, url)
+        self.assertNotContains(self.client.get(url), self.foreign.title)
+        self.assertContains(self.client.get(url), self.own.title)
+
+    def test_anonymous_cannot_edit_or_preview(self):
+        for name in ("post_edit", "post_preview"):
+            response = self.client.get(reverse(f"portfolio:{name}", args=[self.own.pk]))
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.url.startswith(reverse("portfolio:login")))
+
+    def test_author_can_create_and_cannot_change_ownership(self):
+        self.client.force_login(self.author)
+        response = self.client.post(reverse("portfolio:post_create"), {
+            "title": "Новая статья", "slug": "new-article", "body": "<p>Текст</p>",
+            "published_at": "2026-01-01T12:00", "author": self.other.pk,
+        })
+        self.assertRedirects(response, reverse("portfolio:account"))
+        created = Post.objects.get(slug="new-article")
+        self.assertEqual(created.author, self.author)
+        self.assertFalse(created.is_published)
+        self.assertEqual(self.client.get(reverse("portfolio:post_detail", args=[created.slug])).status_code, 404)
+        self.assertContains(self.client.get(reverse("portfolio:post_preview", args=[created.pk])), "Новая статья")
+        self.assertContains(self.client.get(reverse("portfolio:post_create")), "django_ckeditor_5/dist/bundle.js")
+
+    def test_author_can_edit_own_and_publish(self):
+        self.client.force_login(self.author)
+        response = self.client.post(reverse("portfolio:post_edit", args=[self.own.pk]), {
+            "title": "Опубликованная статья", "slug": "own-draft", "body": "<p>Готово</p>",
+            "published_at": "2026-01-01T12:00", "is_published": "on", "author": self.other.pk,
+        })
+        self.assertRedirects(response, reverse("portfolio:account"))
+        self.own.refresh_from_db()
+        self.assertEqual(self.own.author, self.author)
+        self.assertTrue(self.own.is_published)
+        self.assertContains(self.client.get(reverse("portfolio:post_detail", args=[self.own.slug])), "Готово")
+
+    def test_cannot_access_or_modify_another_authors_post(self):
+        self.client.force_login(self.author)
+        for name in ("post_edit", "post_preview"):
+            url = reverse(f"portfolio:{name}", args=[self.foreign.pk])
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url, {"title": "Взлом"}).status_code, 404)
+        self.foreign.refresh_from_db()
+        self.assertEqual(self.foreign.title, "Чужая статья")
+
+    def test_invalid_form_and_csrf_logout(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.author)
+        url = reverse("portfolio:post_create")
+        self.assertEqual(client.post(url, {}).status_code, 403)
+        client.get(url)
+        response = client.post(url, {"csrfmiddlewaretoken": client.cookies["csrftoken"].value})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        logout = reverse("portfolio:logout")
+        self.assertEqual(client.get(logout).status_code, 405)
+        self.assertEqual(client.post(logout, {}).status_code, 403)
+        response = client.post(logout, {"csrfmiddlewaretoken": client.cookies["csrftoken"].value})
+        self.assertRedirects(response, reverse("portfolio:home"))
+        self.assertEqual(client.get(reverse("portfolio:account")).status_code, 302)
 
 
 class BlogTests(TestCase):

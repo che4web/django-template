@@ -1,12 +1,13 @@
 import re
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import ContactForm
+from .forms import ContactForm, PostForm
 from .models import Post, Project
 
 
@@ -75,3 +76,38 @@ def post_detail(request, slug):
         Post, slug=slug, is_published=True, published_at__lte=timezone.now()
     )
     return render(request, "portfolio/post_detail.html", {"post": post})
+
+
+@login_required
+def account(request):
+    posts = Post.objects.filter(author=request.user)
+    return render(request, "portfolio/account.html", {"posts": posts, "now": timezone.now()})
+
+
+@login_required
+def post_create(request):
+    form = PostForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        post = form.save(commit=False)
+        post.author = request.user
+        post.save()
+        messages.success(request, "Статья сохранена.")
+        return redirect("portfolio:account")
+    return render(request, "portfolio/post_form.html", {"form": form, "creating": True})
+
+
+@login_required
+def post_edit(request, pk):
+    post = get_object_or_404(Post, pk=pk, author=request.user)
+    form = PostForm(request.POST if request.method == "POST" else None, instance=post)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Статья сохранена.")
+        return redirect("portfolio:account")
+    return render(request, "portfolio/post_form.html", {"form": form, "post": post})
+
+
+@login_required
+def post_preview(request, pk):
+    post = get_object_or_404(Post, pk=pk, author=request.user)
+    return render(request, "portfolio/post_detail.html", {"post": post, "preview": True})

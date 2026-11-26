@@ -61,6 +61,9 @@ STATIC_URL = "/static/"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+LOGIN_URL = "portfolio:login"
+LOGIN_REDIRECT_URL = "portfolio:account"
+LOGOUT_REDIRECT_URL = "portfolio:home"
 
 CKEDITOR_5_CONFIGS = {
     "default": {

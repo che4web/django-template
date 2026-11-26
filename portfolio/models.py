@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django_ckeditor_5.fields import CKEditor5Field
@@ -18,6 +19,14 @@ class SiteSetting(models.Model):
 
 
 class Post(models.Model):
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="posts",
+        verbose_name="Автор",
+    )
     title = models.CharField("Заголовок", max_length=200)
     slug = models.SlugField(
         "Адрес", unique=True, help_text="Латинские буквы, цифры, дефисы и подчёркивания."

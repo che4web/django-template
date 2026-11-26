@@ -6,7 +6,11 @@
 {% block content %}
     <article>
         <header class="page-heading">
-            <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:blog' %}">← Все записи</a></p>
+            {% if preview %}
+                <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:account' %}">← Личный кабинет</a> · Предпросмотр</p>
+            {% else %}
+                <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:blog' %}">← Все записи</a></p>
+            {% endif %}
             <h1>{{ post.title }}</h1>
             <time class="eyebrow d-block mt-3" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j E Y" }}</time>
         </header>
