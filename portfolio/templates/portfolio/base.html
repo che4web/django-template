@@ -4,14 +4,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Портфолио{% endblock %} — Иван Черепанов</title>
+    <title>{% block title %}Портфолио{% endblock %} — {{ site_settings.author_name }}</title>
     <link rel="stylesheet" href="{% static 'portfolio/vendor/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'portfolio/style.css' %}">
 </head>
 <body class="d-flex flex-column min-vh-100">
     <header class="site-header" id="top">
         <div class="container site-width d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> Иван Черепанов</a>
+            <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> {{ site_settings.author_name }}</a>
             <nav class="nav gap-3 gap-sm-4" aria-label="Разделы сайта">
                 {% with current=request.resolver_match.url_name %}
                     <a class="nav-link p-0" href="{% url 'portfolio:home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Главная</a>
@@ -35,7 +35,7 @@
         <div class="container site-width py-4">
             <div class="row gy-4 align-items-start">
                 <div class="col-md-5">
-                    <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> Иван Черепанов</a>
+                    <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> {{ site_settings.author_name }}</a>
                     <p class="mb-0 mt-2">Учусь, создаю и делюсь своими проектами.</p>
                 </div>
                 <div class="col-7 col-md-4">
@@ -50,7 +50,7 @@
                     <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
                 </div>
             </div>
-            <p class="mb-0 mt-4">© {% now "Y" %} Иван Черепанов · Портфолио</p>
+            <p class="mb-0 mt-4">© {% now "Y" %} {{ site_settings.author_name }} · Портфолио</p>
         </div>
     </footer>
 </body>

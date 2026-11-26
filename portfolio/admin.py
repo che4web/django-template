@@ -1,6 +1,12 @@
 from django.contrib import admin
 
-from .models import ContactMessage, Project, ProjectImage
+from .models import ContactMessage, Project, ProjectImage, SiteSetting
+
+
+@admin.register(SiteSetting)
+class SiteSettingAdmin(admin.ModelAdmin):
+    list_display = ["key", "value"]
+    search_fields = ["key", "value"]
 
 
 class ProjectImageInline(admin.TabularInline):

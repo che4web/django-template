@@ -1,6 +1,19 @@
 from django.db import models
 
 
+class SiteSetting(models.Model):
+    key = models.SlugField("Ключ", unique=True, max_length=100)
+    value = models.TextField("Значение")
+
+    class Meta:
+        ordering = ["key"]
+        verbose_name = "настройка сайта"
+        verbose_name_plural = "настройки сайта"
+
+    def __str__(self):
+        return self.key
+
+
 class Project(models.Model):
     title = models.CharField("Название", max_length=200)
     slug = models.SlugField("Адрес", unique=True, help_text="Латинские буквы, цифры, дефисы и подчёркивания.")

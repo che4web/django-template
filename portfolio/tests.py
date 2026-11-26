@@ -4,10 +4,48 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import ContactMessage, Project, ProjectImage
+from .models import ContactMessage, Project, ProjectImage, SiteSetting
+
+
+class SiteSettingsTests(TestCase):
+    def test_settings_are_shown_on_site(self):
+        SiteSetting.objects.filter(key="author_name").update(value="Новый автор")
+        SiteSetting.objects.filter(key="hero_text").update(value="Новый рассказ о себе")
+        home = self.client.get(reverse("portfolio:home"))
+        self.assertContains(home, "Новый автор")
+        self.assertContains(home, "Новый рассказ о себе")
+        for name in ("projects", "contacts", "blog"):
+            self.assertContains(self.client.get(reverse(f"portfolio:{name}")), "Новый автор")
+
+    def test_admin_can_edit_and_add_settings(self):
+        user = get_user_model().objects.create_superuser("settings-admin", password="test-password")
+        self.client.force_login(user)
+        setting = SiteSetting.objects.get(key="author_name")
+        response = self.client.post(
+            reverse("admin:portfolio_sitesetting_change", args=[setting.pk]),
+            {"key": "author_name", "value": "Автор из админки"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertContains(self.client.get(reverse("portfolio:home")), "Автор из админки")
+        response = self.client.post(
+            reverse("admin:portfolio_sitesetting_add"),
+            {"key": "new_setting", "value": "Новое значение"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(SiteSetting.objects.filter(key="new_setting").exists())
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SiteSetting.objects.create(key="author_name", value="Дубликат")
+
+    def test_default_values_without_saved_settings(self):
+        SiteSetting.objects.all().delete()
+        response = self.client.get(reverse("portfolio:home"))
+        self.assertContains(response, "Иван Черепанов")
+        self.assertContains(response, "Учусь создавать веб-приложения")
+        self.assertFalse(SiteSetting.objects.exists())
 
 
 class ProjectTests(TestCase):
