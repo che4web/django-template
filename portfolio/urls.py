@@ -1,13 +1,16 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 
-from . import views
+from . import api, views
 from .forms import AuthorLoginForm
 
 
 app_name = "portfolio"
 
 urlpatterns = [
+    path("api/posts/", api.post_list, name="api_posts"),
+    path("api/posts/<slug:slug>/", api.post_detail, name="api_post_detail"),
+    path("api/posts/<slug:slug>/comments/", api.post_comment, name="api_post_comment"),
     path("", views.home, name="home"),
     path("projects/", views.projects, name="projects"),
     path("projects/<slug:slug>/", views.project_detail, name="project_detail"),

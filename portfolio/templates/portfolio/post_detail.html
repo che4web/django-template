@@ -1,9 +1,24 @@
 {% extends "portfolio/base.html" %}
 {% load portfolio_filters %}
+{% load static %}
 
 {% block title %}{{ post.title }}{% endblock %}
+{% block extra_head %}
+    {% if not preview %}
+        {% if vite_dev %}
+            <script type="module" src="/@vite/client"></script>
+            <script type="module" src="/blog.js"></script>
+        {% else %}
+            <script defer src="{% static 'portfolio/blog.js' %}"></script>
+        {% endif %}
+    {% endif %}
+{% endblock %}
 
 {% block content %}
+    {% if not preview %}
+        <div id="vue-csrf" hidden>{% csrf_token %}</div>
+        <div id="vue-blog-detail" data-api-url="{% url 'portfolio:api_post_detail' post.slug %}" data-comment-url="{% url 'portfolio:api_post_comment' post.slug %}" data-blog-url="{% url 'portfolio:blog' %}">
+    {% endif %}
     <article>
         <header class="page-heading">
             {% if preview %}
@@ -49,4 +64,5 @@
             </form>
         </section>
     {% endif %}
+    {% if not preview %}</div>{% endif %}
 {% endblock %}

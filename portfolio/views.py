@@ -7,6 +7,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .forms import CommentForm, ContactForm, PostForm
 from .models import Comment, Post, Project
@@ -75,6 +76,7 @@ def blog(request):
     )
 
 
+@ensure_csrf_cookie
 def post_detail(request, slug):
     post = get_object_or_404(
         Post.objects.annotate(

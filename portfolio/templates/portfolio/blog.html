@@ -1,6 +1,15 @@
 {% extends "portfolio/base.html" %}
+{% load static %}
 
 {% block title %}Блог{% endblock %}
+{% block extra_head %}
+    {% if vite_dev %}
+        <script type="module" src="/@vite/client"></script>
+        <script type="module" src="/blog.js"></script>
+    {% else %}
+        <script defer src="{% static 'portfolio/blog.js' %}"></script>
+    {% endif %}
+{% endblock %}
 
 {% block content %}
     <header class="page-heading">
@@ -9,6 +18,7 @@
         <p>Короткие записи о Django, первых проектах и том, чему я научилась по пути.</p>
     </header>
 
+    <div id="vue-blog-list" data-api-url="{% url 'portfolio:api_posts' %}" data-blog-url="{% url 'portfolio:blog' %}">
     <form method="get" action="{% url 'portfolio:blog' %}" class="row g-3 align-items-end mb-4" role="search">
         <div class="col-sm-6 col-lg-5">
             <label for="blog-search" class="form-label">Поиск по записям</label>
@@ -63,4 +73,5 @@
             </ul>
         </nav>
     {% endif %}
+    </div>
 {% endblock %}

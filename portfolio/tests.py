@@ -178,10 +178,28 @@ class BlogTests(TestCase):
         self.posts[0].save()
         response = self.client.get(reverse("portfolio:post_detail", args=[self.posts[0].slug]))
         self.assertContains(response, "<strong>мир</strong>", html=True)
-        self.assertNotContains(response, "<script")
+        self.assertNotContains(response, '<script>alert(1)</script>')
         self.assertContains(response, 'aria-current="location"')
         for slug in ("draft", "future", "missing"):
             self.assertEqual(self.client.get(reverse("portfolio:post_detail", args=[slug])).status_code, 404)
+
+    @override_settings(VITE_DEV=True, DEBUG=True)
+    def test_vite_scripts_only_on_public_blog(self):
+        for url in (
+            reverse("portfolio:blog"),
+            reverse("portfolio:post_detail", args=[self.posts[0].slug]),
+        ):
+            response = self.client.get(url)
+            self.assertContains(response, 'src="/@vite/client"')
+            self.assertContains(response, 'src="/blog.js"')
+            self.assertNotContains(response, 'src="/static/portfolio/blog.js"')
+        self.assertNotContains(self.client.get(reverse("portfolio:home")), 'src="/@vite/client"')
+
+    @override_settings(VITE_DEV=True, DEBUG=False)
+    def test_vite_is_disabled_without_debug(self):
+        response = self.client.get(reverse("portfolio:blog"))
+        self.assertNotContains(response, 'src="/@vite/client"')
+        self.assertContains(response, 'src="/static/portfolio/blog.js"')
 
     def test_empty_blog(self):
         Post.objects.all().delete()
@@ -321,6 +339,56 @@ class BlogTests(TestCase):
         page = self.client.get(url)
         self.assertContains(page, "https://example.org")
         self.assertContains(page, "Комментарии: 1")
+
+    def test_blog_api_filters_pagination_and_publication(self):
+        url = reverse("portfolio:api_posts")
+        response = self.client.get(url, {"q": "запись", "year": str(self.now.year)})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 5)
+        self.assertEqual(len(response.json()["results"]), 3)
+        self.assertEqual(response.json()["total_pages"], 2)
+        self.assertNotIn("Черновик", response.content.decode())
+        self.assertEqual(self.client.get(url, {"year": "bad"}).status_code, 400)
+        for slug in ("draft", "future", "missing"):
+            self.assertEqual(self.client.get(reverse("portfolio:api_post_detail", args=[slug])).status_code, 404)
+
+    def test_blog_api_comment_csrf_moderation_and_safe_html(self):
+        client = Client(enforce_csrf_checks=True)
+        post = self.posts[0]
+        post.body = '<p><strong>Важно</strong></p><script>alert(1)</script>'
+        post.save()
+        detail_url = reverse("portfolio:api_post_detail", args=[post.slug])
+        comment_url = reverse("portfolio:api_post_comment", args=[post.slug])
+        self.assertEqual(client.post(comment_url, {"name": "Гость", "text": "Привет"}).status_code, 403)
+        client.get(reverse("portfolio:post_detail", args=[post.slug]))
+        token = client.cookies["csrftoken"].value
+        response = client.post(
+            comment_url, {"name": "Гость", "text": "Привет"},
+            content_type="application/json", HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["status"], "published")
+        response = client.post(
+            comment_url, {"name": "Спам", "text": "https://a.example https://b.example"},
+            content_type="application/json", HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.json()["status"], "pending")
+        self.assertNotIn("comment", response.json())
+        response = client.post(
+            comment_url, {"name": "", "text": ""},
+            content_type="application/json", HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 400)
+        body = client.get(detail_url).json()
+        self.assertEqual(body["comments_count"], 1)
+        self.assertEqual(len(body["comments"]), 1)
+        self.assertIn("<strong>Важно</strong>", body["body"])
+        self.assertNotIn("<script", body["body"])
+        self.assertNotIn("Спам", str(body))
+        self.assertEqual(client.post(
+            reverse("portfolio:api_post_comment", args=["draft"]),
+            {"name": "Гость", "text": "Привет"}, HTTP_X_CSRFTOKEN=token,
+        ).status_code, 404)
 
 
 class SiteSettingsTests(TestCase):

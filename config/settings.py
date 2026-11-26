@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -7,6 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-portfolio-workshop-local-only"
 DEBUG = True
 ALLOWED_HOSTS = []
+VITE_DEV = DEBUG and os.environ.get("VITE_DEV") == "1"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -16,6 +18,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_ckeditor_5",
+    "rest_framework",
+    "django_filters",
     "easy_thumbnails",
     "image_cropping",
     "portfolio",
