@@ -17,7 +17,7 @@
                     <a class="nav-link p-0" href="{% url 'portfolio:home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Главная</a>
                     <a class="nav-link p-0" href="{% url 'portfolio:projects' %}"{% if current == "projects" %} aria-current="page"{% elif current == "project_detail" %} aria-current="location"{% endif %}>Проекты</a>
                     <a class="nav-link p-0" href="{% url 'portfolio:contacts' %}"{% if current == "contacts" %} aria-current="page"{% endif %}>Контакты</a>
-                    <a class="nav-link p-0" href="{% url 'portfolio:blog' %}"{% if current == "blog" %} aria-current="page"{% endif %}>Блог</a>
+                    <a class="nav-link p-0" href="{% url 'portfolio:blog' %}"{% if current == "blog" %} aria-current="page"{% elif current == "post_detail" %} aria-current="location"{% endif %}>Блог</a>
                 {% endwith %}
             </nav>
         </div>

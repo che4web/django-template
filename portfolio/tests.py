@@ -1,5 +1,6 @@
 from io import BytesIO
 import re
+from datetime import timedelta
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote
 
@@ -9,8 +10,112 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import ContactMessage, Project, ProjectImage, SiteSetting
+from .models import ContactMessage, Post, Project, ProjectImage, SiteSetting
+
+
+class BlogTests(TestCase):
+    def setUp(self):
+        Post.objects.all().delete()
+        self.now = timezone.now()
+        self.posts = [
+            Post.objects.create(
+                title=f"Запись {index}",
+                slug=f"post-{index}",
+                body=f"<p>Текст записи {index}</p>",
+                published_at=self.now - timedelta(days=index),
+                is_published=True,
+            )
+            for index in range(5)
+        ]
+        self.draft = Post.objects.create(
+            title="Черновик", slug="draft", body="<p>Секрет</p>", is_published=False
+        )
+        self.future = Post.objects.create(
+            title="Будущая запись", slug="future", body="<p>Позже</p>",
+            published_at=self.now + timedelta(days=1), is_published=True,
+        )
+
+    def test_blog_paginates_only_published_posts(self):
+        url = reverse("portfolio:blog")
+        response = self.client.get(url)
+        self.assertEqual(list(response.context["page_obj"]), self.posts[:3])
+        self.assertContains(response, "?page=2")
+        self.assertNotContains(response, "Черновик")
+        self.assertNotContains(response, "Будущая запись")
+        response = self.client.get(url, {"page": 2})
+        self.assertEqual(list(response.context["page_obj"]), self.posts[3:])
+        self.assertContains(response, "?page=1")
+        self.assertEqual(self.client.get(url, {"page": "bad"}).context["page_obj"].number, 1)
+        self.assertEqual(self.client.get(url, {"page": 999}).context["page_obj"].number, 2)
+
+    def test_details_and_inaccessible_posts(self):
+        self.posts[0].body = '<p>Привет, <strong>мир</strong></p><script>alert(1)</script>'
+        self.posts[0].save()
+        response = self.client.get(reverse("portfolio:post_detail", args=[self.posts[0].slug]))
+        self.assertContains(response, "<strong>мир</strong>", html=True)
+        self.assertNotContains(response, "<script")
+        self.assertContains(response, 'aria-current="location"')
+        for slug in ("draft", "future", "missing"):
+            self.assertEqual(self.client.get(reverse("portfolio:post_detail", args=[slug])).status_code, 404)
+
+    def test_empty_blog(self):
+        Post.objects.all().delete()
+        response = self.client.get(reverse("portfolio:blog"))
+        self.assertContains(response, "Здесь скоро появятся записи.")
+        self.assertNotContains(response, 'aria-label="Страницы блога"')
+
+    def test_search_and_year_filters_keep_pagination(self):
+        url = reverse("portfolio:blog")
+        year = str(self.now.year)
+        Post.objects.filter(pk__in=[post.pk for post in self.posts]).update(
+            body="<p>Python example</p>", published_at=self.now
+        )
+        response = self.client.get(url, {"q": "Python", "year": year})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["page_obj"].paginator.count, 5)
+        self.assertContains(response, f"q=Python&amp;year={year}&amp;page=2")
+        self.assertNotContains(response, "Черновик")
+        response = self.client.get(url, {"q": "запись 3"})
+        self.assertContains(response, "Запись 3")
+        self.assertNotContains(response, "Запись 2")
+        response = self.client.get(url, {"q": "ничего не найдено"})
+        self.assertContains(response, "По заданным условиям записей не найдено.")
+        response = self.client.get(url, {"year": "не год"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["year"], "")
+        response = self.client.get(url, {"year": "9" * 5000})
+        self.assertEqual(response.status_code, 200)
+
+    def test_year_filter_excludes_other_years_and_unpublished(self):
+        self.posts[0].published_at = self.now.replace(year=self.now.year - 2)
+        self.posts[0].save()
+        year = str(self.now.year - 2)
+        response = self.client.get(reverse("portfolio:blog"), {"year": year})
+        self.assertEqual(list(response.context["page_obj"]), [self.posts[0]])
+        self.assertContains(response, f'value="{year}" selected')
+
+    def test_admin_can_create_published_post(self):
+        self.client.force_login(
+            get_user_model().objects.create_superuser("blog-admin", password="test-password")
+        )
+        response = self.client.post(
+            reverse("admin:portfolio_post_add"),
+            {
+                "title": "Новая заметка",
+                "slug": "new-post",
+                "body": "<p>Содержание</p>",
+                "published_at_0": "2026-01-01",
+                "published_at_1": "12:00:00",
+                "is_published": "on",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Post.objects.filter(slug="new-post").exists())
+        self.assertContains(
+            self.client.get(reverse("portfolio:post_detail", args=["new-post"])), "Содержание"
+        )
 
 
 class SiteSettingsTests(TestCase):

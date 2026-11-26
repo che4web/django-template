@@ -1,13 +1,20 @@
 from django.contrib import admin
 from image_cropping import ImageCroppingMixin
 
-from .models import ContactMessage, Project, ProjectImage, SiteSetting
+from .models import ContactMessage, Post, Project, ProjectImage, SiteSetting
 
 
 @admin.register(SiteSetting)
 class SiteSettingAdmin(admin.ModelAdmin):
     list_display = ["key", "value"]
     search_fields = ["key", "value"]
+
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    list_display = ["title", "slug", "published_at", "is_published"]
+    list_filter = ["is_published", "published_at"]
+    search_fields = ["title", "body"]
 
 
 class ProjectImageInline(admin.TabularInline):

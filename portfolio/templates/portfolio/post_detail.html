@@ -1,0 +1,17 @@
+{% extends "portfolio/base.html" %}
+{% load portfolio_filters %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block content %}
+    <article>
+        <header class="page-heading">
+            <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:blog' %}">← Все записи</a></p>
+            <h1>{{ post.title }}</h1>
+            <time class="eyebrow d-block mt-3" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j E Y" }}</time>
+        </header>
+        <div class="blog-list">
+            <div class="blog-post">{{ post.body|rich_text }}</div>
+        </div>
+    </article>
+{% endblock %}

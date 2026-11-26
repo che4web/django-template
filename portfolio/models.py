@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 from django_ckeditor_5.fields import CKEditor5Field
 from image_cropping import ImageRatioField
 
@@ -14,6 +15,24 @@ class SiteSetting(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class Post(models.Model):
+    title = models.CharField("Заголовок", max_length=200)
+    slug = models.SlugField(
+        "Адрес", unique=True, help_text="Латинские буквы, цифры, дефисы и подчёркивания."
+    )
+    body = CKEditor5Field("Текст")
+    published_at = models.DateTimeField("Дата публикации", default=timezone.now)
+    is_published = models.BooleanField("Опубликовано", default=False)
+
+    class Meta:
+        ordering = ["-published_at", "-id"]
+        verbose_name = "запись блога"
+        verbose_name_plural = "записи блога"
+
+    def __str__(self):
+        return self.title
 
 
 class Project(models.Model):
