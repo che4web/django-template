@@ -1,6 +1,18 @@
 from django.contrib import admin
 
-from .models import ContactMessage
+from .models import ContactMessage, Project, ProjectImage
+
+
+class ProjectImageInline(admin.TabularInline):
+    model = ProjectImage
+    extra = 1
+
+
+@admin.register(Project)
+class ProjectAdmin(admin.ModelAdmin):
+    list_display = ["title", "slug", "technology"]
+    search_fields = ["title", "technology"]
+    inlines = [ProjectImageInline]
 
 
 @admin.register(ContactMessage)

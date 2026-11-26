@@ -1,23 +1,21 @@
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ContactForm
+from .models import Project
 
 
 def home(request):
-    return render(request, "portfolio/home.html")
+    return render(request, "portfolio/home.html", {"projects": Project.objects.all()})
 
 
 def projects(request):
-    return render(request, "portfolio/projects.html")
+    return render(request, "portfolio/projects.html", {"projects": Project.objects.all()})
 
 
-def city_guide(request):
-    return render(request, "portfolio/city_guide.html")
-
-
-def habit_tracker(request):
-    return render(request, "portfolio/habit_tracker.html")
+def project_detail(request, slug):
+    project = get_object_or_404(Project, slug=slug)
+    return render(request, "portfolio/project_detail.html", {"project": project})
 
 
 def contacts(request):

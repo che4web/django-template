@@ -15,7 +15,7 @@
             <nav class="nav gap-3 gap-sm-4" aria-label="Разделы сайта">
                 {% with current=request.resolver_match.url_name %}
                     <a class="nav-link p-0" href="{% url 'portfolio:home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Главная</a>
-                    <a class="nav-link p-0" href="{% url 'portfolio:projects' %}"{% if current == "projects" %} aria-current="page"{% elif current == "city_guide" or current == "habit_tracker" %} aria-current="location"{% endif %}>Проекты</a>
+                    <a class="nav-link p-0" href="{% url 'portfolio:projects' %}"{% if current == "projects" %} aria-current="page"{% elif current == "project_detail" %} aria-current="location"{% endif %}>Проекты</a>
                     <a class="nav-link p-0" href="{% url 'portfolio:contacts' %}"{% if current == "contacts" %} aria-current="page"{% endif %}>Контакты</a>
                     <a class="nav-link p-0" href="{% url 'portfolio:blog' %}"{% if current == "blog" %} aria-current="page"{% endif %}>Блог</a>
                 {% endwith %}
