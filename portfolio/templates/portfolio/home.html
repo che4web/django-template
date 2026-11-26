@@ -1,0 +1,41 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block main %}
+    <section class="hero" aria-labelledby="intro-title">
+        <div class="container site-width">
+            <div class="hero-copy">
+                <p class="eyebrow">Личное портфолио</p>
+                <h1 id="intro-title">Привет, я <span>Иван Черепанов</span></h1>
+                <p class="hero-description">Учусь создавать веб-приложения на Python и Django. Здесь я собираю свои первые проекты.</p>
+                <a class="btn btn-accent" href="#projects">Смотреть проекты <span aria-hidden="true">↓</span></a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container site-width">
+    <section id="projects" class="home-projects" aria-labelledby="projects-title">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+            <h2 id="projects-title">Мои проекты</h2>
+            <a class="project-link" href="{% url 'portfolio:projects' %}">Все проекты <span aria-hidden="true">↗</span></a>
+        </div>
+        {% include "portfolio/project_cards.html" %}
+    </section>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <a class="home-link d-flex justify-content-between gap-3 h-100 p-3 border rounded-4 text-decoration-none" href="{% url 'portfolio:blog' %}">
+                <span><strong>Читать блог</strong><br>Заметки о том, как я учусь веб-разработке.</span>
+                <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a class="home-link d-flex justify-content-between gap-3 h-100 p-3 border rounded-4 text-decoration-none" href="{% url 'portfolio:contacts' %}">
+                <span><strong>Связаться со мной</strong><br>Открыта к вопросам и совместным проектам.</span>
+                <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+    </div>
+    </div>
+{% endblock %}

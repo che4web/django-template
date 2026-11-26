@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="420" viewBox="0 0 560 420">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#725d79" stroke-opacity=".32"/>
+    </pattern>
+    <linearGradient id="orbit" x2=".82" y2="1">
+      <stop stop-color="#f6b39e"/>
+      <stop offset="1" stop-color="#f2775c"/>
+    </linearGradient>
+  </defs>
+  <path fill="#261d2d" d="M0 0h560v420H0z"/>
+  <rect x="20" y="20" width="520" height="380" rx="14" fill="url(#grid)" stroke="#5c4964"/>
+  <path d="M20 60h520" stroke="#5c4964"/>
+  <g fill="#f4a08a">
+    <circle cx="42" cy="41" r="4"/>
+    <circle cx="56" cy="41" r="4" opacity=".65"/>
+    <circle cx="70" cy="41" r="4" opacity=".35"/>
+  </g>
+  <g fill="#dac9e2" font-family="monospace" font-size="12" letter-spacing="1">
+    <text x="516" y="45" text-anchor="end">portfolio.py</text>
+    <text x="43" y="375">PYTHON / DJANGO</text>
+    <text x="516" y="375" text-anchor="end">01 — 02</text>
+  </g>
+  <g fill="none" stroke="#a68eaf" opacity=".55">
+    <circle cx="280" cy="219" r="137" stroke-dasharray="2 8"/>
+    <path d="M280 79v280M140 219h280" stroke-dasharray="4 8"/>
+  </g>
+  <circle cx="280" cy="219" r="99" fill="url(#orbit)"/>
+  <path d="M194 171c46 18 125 18 172 0m-184 28c57 19 139 19 196 0m-195 44c53 19 141 19 194 0m-177 32c46 14 114 14 160 0" fill="none" stroke="#6e3041" stroke-opacity=".3"/>
+  <ellipse cx="280" cy="219" rx="151" ry="48" transform="rotate(-22 280 219)" fill="none" stroke="#f7e1c0" stroke-width="2"/>
+  <circle cx="410" cy="171" r="9" fill="#f7e1c0"/>
+  <path fill="#e0bbf3" d="M119 120q2 23 24 24-22 2-24 24-2-22-24-24 22-1 24-24zm322 151q2 16 18 18-16 2-18 18-2-16-18-18 16-2 18-18z"/>
+  <path d="m255 204-17 15 17 15m50-30 17 15-17 15m-16-42-18 54" fill="none" stroke="#291e30" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

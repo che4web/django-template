@@ -1,0 +1,57 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Портфолио{% endblock %} — Иван Черепанов</title>
+    <link rel="stylesheet" href="{% static 'portfolio/vendor/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'portfolio/style.css' %}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header class="site-header" id="top">
+        <div class="container site-width d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> Иван Черепанов</a>
+            <nav class="nav gap-3 gap-sm-4" aria-label="Разделы сайта">
+                {% with current=request.resolver_match.url_name %}
+                    <a class="nav-link p-0" href="{% url 'portfolio:home' %}"{% if current == "home" %} aria-current="page"{% endif %}>Главная</a>
+                    <a class="nav-link p-0" href="{% url 'portfolio:projects' %}"{% if current == "projects" %} aria-current="page"{% elif current == "city_guide" or current == "habit_tracker" %} aria-current="location"{% endif %}>Проекты</a>
+                    <a class="nav-link p-0" href="{% url 'portfolio:contacts' %}"{% if current == "contacts" %} aria-current="page"{% endif %}>Контакты</a>
+                    <a class="nav-link p-0" href="{% url 'portfolio:blog' %}"{% if current == "blog" %} aria-current="page"{% endif %}>Блог</a>
+                {% endwith %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow-1">
+        {% block main %}
+            <div class="container site-width">
+                {% block content %}{% endblock %}
+            </div>
+        {% endblock %}
+    </main>
+
+    <footer class="site-footer mt-5">
+        <div class="container site-width py-4">
+            <div class="row gy-4 align-items-start">
+                <div class="col-md-5">
+                    <a class="brand" href="{% url 'portfolio:home' %}"><span aria-hidden="true">✦</span> Иван Черепанов</a>
+                    <p class="mb-0 mt-2">Учусь, создаю и делюсь своими проектами.</p>
+                </div>
+                <div class="col-7 col-md-4">
+                    <nav class="d-flex flex-wrap gap-3" aria-label="Навигация в подвале">
+                        <a href="{% url 'portfolio:home' %}">Главная</a>
+                        <a href="{% url 'portfolio:projects' %}">Проекты</a>
+                        <a href="{% url 'portfolio:contacts' %}">Контакты</a>
+                        <a href="{% url 'portfolio:blog' %}">Блог</a>
+                    </nav>
+                </div>
+                <div class="col-5 col-md-3 text-end">
+                    <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+                </div>
+            </div>
+            <p class="mb-0 mt-4">© {% now "Y" %} Иван Черепанов · Портфолио</p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{% extends "portfolio/base.html" %}
+{% load static %}
+
+{% block title %}Гид по городу{% endblock %}
+
+{% block content %}
+    <article>
+        <header class="page-heading">
+            <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:projects' %}">← Все проекты</a></p>
+            <h1>Гид по городу</h1>
+            <p>Подборка любимых мест для прогулок и встреч с друзьями.</p>
+        </header>
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-7">
+                <div class="project-detail-cover">
+                    <div class="project-cover" aria-hidden="true">
+                        <img src="{% static 'portfolio/city.svg' %}" alt="" width="560" height="280">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="project-details">
+                    <p class="project-meta"><span class="project-tag">HTML и CSS</span></p>
+                    <h2>О проекте</h2>
+                    <p>В гиде есть три подборки: прогулки, кофейни и места для встреч. Я собрала для каждой категории несколько карточек с адресами и короткими заметками. На этом проекте я училась раскладывать карточки в сетку и проверять, удобно ли читать их на телефоне.</p>
+                </div>
+            </div>
+        </div>
+    </article>
+{% endblock %}

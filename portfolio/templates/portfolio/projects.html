@@ -1,0 +1,13 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Проекты{% endblock %}
+
+{% block content %}
+    <header class="page-heading">
+        <p class="eyebrow">Портфолио</p>
+        <h1>Мои проекты</h1>
+        <p>Учебные работы, на которых я пробую веб-разработку на практике.</p>
+    </header>
+
+    {% include "portfolio/project_cards.html" %}
+{% endblock %}
