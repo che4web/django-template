@@ -45,11 +45,18 @@ class Post(models.Model):
 
 
 class Comment(models.Model):
+    class Status(models.TextChoices):
+        PUBLISHED = "published", "Опубликован"
+        PENDING = "pending", "На модерации"
+
     post = models.ForeignKey(
         Post, on_delete=models.CASCADE, related_name="comments", verbose_name="Статья"
     )
     name = models.CharField("Имя", max_length=100)
     text = models.TextField("Комментарий", max_length=2000)
+    status = models.CharField(
+        "Статус", max_length=10, choices=Status.choices, default=Status.PENDING
+    )
     created_at = models.DateTimeField("Дата", auto_now_add=True)
 
     class Meta:

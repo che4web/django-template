@@ -21,6 +21,9 @@
     {% if not preview %}
         <section id="comments" class="blog-list mt-5" aria-labelledby="comments-title">
             <h2 id="comments-title" class="h3 fw-bold mb-3">Комментарии: {{ post.comments_count }}</h2>
+            {% for message in messages %}
+                <p class="alert alert-info" role="status">{{ message }}</p>
+            {% endfor %}
             <div class="d-grid gap-3 mb-4">
                 {% for comment in comments %}
                     <article class="blog-post">

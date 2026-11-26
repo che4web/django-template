@@ -13,6 +13,45 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Comment, ContactMessage, Post, Project, ProjectImage, SiteSetting
+from .services import create_comment
+
+
+class CommentServiceTests(TestCase):
+    def setUp(self):
+        self.post = Post.objects.create(title="Запись", slug="service-post", body="Текст")
+
+    def test_clean_comment_is_published_and_trimmed(self):
+        comment = create_comment(post=self.post, name="  Анна  ", text="  Спасибо!  ")
+        self.assertEqual(comment.status, Comment.Status.PUBLISHED)
+        self.assertEqual((comment.name, comment.text), ("Анна", "Спасибо!"))
+
+    def test_links_and_phrases_go_to_moderation(self):
+        examples = [
+            "Ссылки: https://example.com и www.example.org",
+            "Предлагаю КУПИТЬ ПОДПИСЧИКОВ",
+            "Вас ждёт бесплатный выигрыш",
+        ]
+        for text in examples:
+            with self.subTest(text=text):
+                comment = create_comment(post=self.post, name="Гость", text=text)
+                self.assertEqual(comment.status, Comment.Status.PENDING)
+        allowed = create_comment(post=self.post, name="Гость", text="https://example.com")
+        self.assertEqual(allowed.status, Comment.Status.PUBLISHED)
+
+    def test_duplicate_is_limited_to_recent_comments_on_same_post(self):
+        original = create_comment(post=self.post, name="А", text="Повтор")
+        duplicate = create_comment(post=self.post, name="Б", text=" Повтор ")
+        self.assertEqual(duplicate.status, Comment.Status.PENDING)
+        other = Post.objects.create(title="Другая", slug="service-other", body="Текст")
+        self.assertEqual(
+            create_comment(post=other, name="А", text="Повтор").status, Comment.Status.PUBLISHED
+        )
+        Comment.objects.filter(pk__in=[original.pk, duplicate.pk]).update(
+            created_at=timezone.now() - timedelta(hours=25)
+        )
+        self.assertEqual(
+            create_comment(post=self.post, name="А", text="Повтор").status, Comment.Status.PUBLISHED
+        )
 
 
 class AuthorAccountTests(TestCase):
@@ -241,9 +280,10 @@ class BlogTests(TestCase):
         self.assertContains(response, comment.name)
 
     def test_comment_counts_on_blog_and_post(self):
-        Comment.objects.create(post=self.posts[0], name="Аня", text="Первый")
-        Comment.objects.create(post=self.posts[0], name="Иван", text="Второй")
-        Comment.objects.create(post=self.posts[1], name="Гость", text="Привет")
+        Comment.objects.create(post=self.posts[0], name="Аня", text="Первый", status=Comment.Status.PUBLISHED)
+        Comment.objects.create(post=self.posts[0], name="Иван", text="Второй", status=Comment.Status.PUBLISHED)
+        Comment.objects.create(post=self.posts[1], name="Гость", text="Привет", status=Comment.Status.PUBLISHED)
+        Comment.objects.create(post=self.posts[0], name="Спам", text="Скрытый", status=Comment.Status.PENDING)
         response = self.client.get(reverse("portfolio:blog"))
         counts = {post.pk: post.comments_count for post in response.context["page_obj"]}
         self.assertEqual(counts[self.posts[0].pk], 2)
@@ -252,8 +292,35 @@ class BlogTests(TestCase):
         self.assertContains(response, "Комментарии: 2")
         detail = self.client.get(reverse("portfolio:post_detail", args=[self.posts[0].slug]))
         self.assertContains(detail, "Комментарии: 2")
+        self.assertNotContains(detail, "Скрытый")
         response = self.client.get(reverse("portfolio:blog"), {"q": "Запись 0"})
         self.assertEqual(response.context["page_obj"][0].comments_count, 2)
+
+    def test_pending_comment_feedback_and_admin_publishes(self):
+        url = reverse("portfolio:post_detail", args=[self.posts[0].slug])
+        response = self.client.post(
+            url, {"name": "Гость", "text": "https://example.com https://example.org"},
+            follow=True,
+        )
+        self.assertContains(response, "Комментарий отправлен на модерацию.")
+        self.assertNotContains(response, "https://example.org")
+        self.assertContains(response, "Комментарии: 0")
+        comment = Comment.objects.get(post=self.posts[0])
+        self.assertEqual(comment.status, Comment.Status.PENDING)
+
+        self.client.force_login(
+            get_user_model().objects.create_superuser("moderator", password="test-password")
+        )
+        response = self.client.post(
+            reverse("admin:portfolio_comment_changelist"),
+            {"action": "publish_comments", "_selected_action": [comment.pk]},
+        )
+        self.assertEqual(response.status_code, 302)
+        comment.refresh_from_db()
+        self.assertEqual(comment.status, Comment.Status.PUBLISHED)
+        page = self.client.get(url)
+        self.assertContains(page, "https://example.org")
+        self.assertContains(page, "Комментарии: 1")
 
 
 class SiteSettingsTests(TestCase):

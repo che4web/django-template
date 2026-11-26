@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import CommentForm, ContactForm, PostForm
-from .models import Post, Project
+from .models import Comment, Post, Project
+from .services import create_comment
 
 
 def home(request):
@@ -40,7 +41,7 @@ def contacts(request):
 
 def blog(request):
     posts = Post.objects.filter(is_published=True, published_at__lte=timezone.now()).annotate(
-        comments_count=Count("comments")
+        comments_count=Count("comments", filter=Q(comments__status=Comment.Status.PUBLISHED))
     ).order_by("-published_at", "-id")
     years = posts.dates("published_at", "year", order="DESC")
     query = request.GET.get("q", "").strip()
@@ -76,21 +77,29 @@ def blog(request):
 
 def post_detail(request, slug):
     post = get_object_or_404(
-        Post.objects.annotate(comments_count=Count("comments")),
+        Post.objects.annotate(
+            comments_count=Count("comments", filter=Q(comments__status=Comment.Status.PUBLISHED))
+        ),
         slug=slug, is_published=True, published_at__lte=timezone.now()
     )
     if request.method == "POST":
         form = CommentForm(request.POST)
         if form.is_valid():
-            comment = form.save(commit=False)
-            comment.post = post
-            comment.save()
+            comment = create_comment(post=post, **form.cleaned_data)
+            if comment.status == Comment.Status.PUBLISHED:
+                messages.success(request, "Комментарий опубликован.")
+            else:
+                messages.info(request, "Комментарий отправлен на модерацию.")
             return redirect(reverse("portfolio:post_detail", args=[post.slug]) + "#comments")
     else:
         form = CommentForm()
     return render(
         request, "portfolio/post_detail.html",
-        {"post": post, "comments": post.comments.all(), "comment_form": form},
+        {
+            "post": post,
+            "comments": post.comments.filter(status=Comment.Status.PUBLISHED),
+            "comment_form": form,
+        },
     )
 
 
