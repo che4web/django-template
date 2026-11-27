@@ -7,8 +7,8 @@
         <div class="container site-width">
             <div class="hero-copy">
                 <p class="eyebrow">Личное портфолио</p>
-                <h1 id="intro-title">Привет, я <span>Иван Черепанов</span></h1>
-                <p class="hero-description">Учусь создавать веб-приложения на Python и Django. Здесь я собираю свои первые проекты.</p>
+                <h1 id="intro-title">Привет, я <span>{{ site_settings.author_name }}</span></h1>
+                <p class="hero-description">{{ site_settings.hero_text|linebreaksbr }}</p>
                 <a class="btn btn-accent" href="#projects">Смотреть проекты <span aria-hidden="true">↓</span></a>
             </div>
         </div>

@@ -1,0 +1,26 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+    <header class="page-heading">
+        <p class="eyebrow">Для авторов</p>
+        <h1>Вход в кабинет</h1>
+        <p>Используйте имя пользователя и пароль, полученные у администратора сайта.</p>
+    </header>
+    <div class="blog-post" style="max-width: 32rem">
+        <form method="post">
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+            <button class="btn btn-accent" type="submit">Войти</button>
+        </form>
+    </div>
+{% endblock %}

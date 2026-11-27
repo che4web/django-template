@@ -1,0 +1,68 @@
+{% extends "portfolio/base.html" %}
+{% load portfolio_filters %}
+{% load static %}
+
+{% block title %}{{ post.title }}{% endblock %}
+{% block extra_head %}
+    {% if not preview %}
+        {% if vite_dev %}
+            <script type="module" src="/@vite/client"></script>
+            <script type="module" src="/blog.js"></script>
+        {% else %}
+            <script defer src="{% static 'portfolio/blog.js' %}"></script>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if not preview %}
+        <div id="vue-csrf" hidden>{% csrf_token %}</div>
+        <div id="vue-blog-detail" data-api-url="{% url 'portfolio:api_post_detail' post.slug %}" data-comment-url="{% url 'portfolio:api_post_comment' post.slug %}" data-blog-url="{% url 'portfolio:blog' %}">
+    {% endif %}
+    <article>
+        <header class="page-heading">
+            {% if preview %}
+                <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:account' %}">← Личный кабинет</a> · Предпросмотр</p>
+            {% else %}
+                <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:blog' %}">← Все записи</a></p>
+            {% endif %}
+            <h1>{{ post.title }}</h1>
+            <time class="eyebrow d-block mt-3" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j E Y" }}</time>
+        </header>
+        <div class="blog-list">
+            <div class="blog-post">{{ post.body|rich_text }}</div>
+        </div>
+    </article>
+    {% if not preview %}
+        <section id="comments" class="blog-list mt-5" aria-labelledby="comments-title">
+            <h2 id="comments-title" class="h3 fw-bold mb-3">Комментарии: {{ post.comments_count }}</h2>
+            {% for message in messages %}
+                <p class="alert alert-info" role="status">{{ message }}</p>
+            {% endfor %}
+            <div class="d-grid gap-3 mb-4">
+                {% for comment in comments %}
+                    <article class="blog-post">
+                        <p class="mb-2"><strong>{{ comment.name }}</strong> · <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E Y, H:i" }}</time></p>
+                        <p>{{ comment.text|linebreaksbr }}</p>
+                    </article>
+                {% empty %}
+                    <p>Пока нет комментариев. Напишите первый!</p>
+                {% endfor %}
+            </div>
+            <form method="post" action="{% url 'portfolio:post_detail' post.slug %}#comments" class="blog-post">
+                {% csrf_token %}
+                <h3 class="h5">Оставить комментарий</h3>
+                {{ comment_form.non_field_errors }}
+                {% for field in comment_form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
+                <button class="btn btn-accent" type="submit">Отправить</button>
+            </form>
+        </section>
+    {% endif %}
+    {% if not preview %}</div>{% endif %}
+{% endblock %}

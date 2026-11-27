@@ -1,0 +1,31 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}{% if creating %}Новая статья{% else %}Редактирование статьи{% endif %}{% endblock %}
+{% block extra_head %}{{ form.media }}{% endblock %}
+
+{% block content %}
+    <header class="page-heading">
+        <p class="eyebrow"><a class="project-link" href="{% url 'portfolio:account' %}">← Личный кабинет</a></p>
+        <h1>{% if creating %}Новая статья{% else %}Редактирование статьи{% endif %}</h1>
+    </header>
+    <div class="blog-list">
+        <form method="post" class="blog-post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="mb-3">
+                    {% if field.name == "is_published" %}
+                        <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                    {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+            <button class="btn btn-accent" type="submit">Сохранить</button>
+            <a class="btn btn-link project-link" href="{% url 'portfolio:account' %}">Отмена</a>
+        </form>
+    </div>
+{% endblock %}

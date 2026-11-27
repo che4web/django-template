@@ -1,31 +1,27 @@
-{% load static %}
+{% load cropping %}
 <div class="row row-cols-1 row-cols-md-2 g-4">
-    <div class="col">
-        <article class="card project-card h-100">
-            <div class="project-cover" aria-hidden="true">
-                <img src="{% static 'portfolio/city.svg' %}" alt="" width="560" height="280">
-            </div>
-            <div class="card-body">
-                <p class="project-meta d-flex align-items-center justify-content-between gap-2">
-                    <span class="project-tag">HTML и CSS</span><span aria-hidden="true">01</span>
-                </p>
-                <p class="card-title"><a class="stretched-link project-link" href="{% url 'portfolio:city_guide' %}">Гид по городу <span aria-hidden="true">↗</span></a></p>
-                <p class="card-text">Подборка любимых мест для прогулок и встреч с друзьями.</p>
-            </div>
-        </article>
-    </div>
-    <div class="col">
-        <article class="card project-card h-100">
-            <div class="project-cover" aria-hidden="true">
-                <img src="{% static 'portfolio/habits.svg' %}" alt="" width="560" height="280">
-            </div>
-            <div class="card-body">
-                <p class="project-meta d-flex align-items-center justify-content-between gap-2">
-                    <span class="project-tag">Python</span><span aria-hidden="true">02</span>
-                </p>
-                <p class="card-title"><a class="stretched-link project-link" href="{% url 'portfolio:habit_tracker' %}">Трекер привычек <span aria-hidden="true">↗</span></a></p>
-                <p class="card-text">Небольшое приложение, которое помогает отмечать ежедневные цели.</p>
-            </div>
-        </article>
-    </div>
+    {% for project in projects %}
+        <div class="col">
+            <article class="card project-card h-100">
+                <div class="project-cover" aria-hidden="true">
+                    {% if project.cover %}
+                        {% cropped_thumbnail project "cover_crop" upscale=True as cover_url %}
+                        <img src="{{ cover_url|default:project.cover.url }}" alt="" width="560" height="280">
+                    {% else %}
+                        <span>✦</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <p class="project-meta d-flex align-items-center justify-content-between gap-2">
+                        <span class="project-tag">{{ project.technology }}</span>
+                        <span aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+                    </p>
+                    <p class="card-title"><a class="stretched-link project-link" href="{% url 'portfolio:project_detail' project.slug %}">{{ project.title }} <span aria-hidden="true">↗</span></a></p>
+                    <p class="card-text">{{ project.description }}</p>
+                </div>
+            </article>
+        </div>
+    {% empty %}
+        <p class="col">Здесь скоро появятся проекты.</p>
+    {% endfor %}
 </div>

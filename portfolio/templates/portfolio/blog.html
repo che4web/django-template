@@ -1,6 +1,15 @@
 {% extends "portfolio/base.html" %}
+{% load static %}
 
 {% block title %}Блог{% endblock %}
+{% block extra_head %}
+    {% if vite_dev %}
+        <script type="module" src="/@vite/client"></script>
+        <script type="module" src="/blog.js"></script>
+    {% else %}
+        <script defer src="{% static 'portfolio/blog.js' %}"></script>
+    {% endif %}
+{% endblock %}
 
 {% block content %}
     <header class="page-heading">
@@ -9,16 +18,60 @@
         <p>Короткие записи о Django, первых проектах и том, чему я научилась по пути.</p>
     </header>
 
+    <div id="vue-blog-list" data-api-url="{% url 'portfolio:api_posts' %}" data-blog-url="{% url 'portfolio:blog' %}">
+    <form method="get" action="{% url 'portfolio:blog' %}" class="row g-3 align-items-end mb-4" role="search">
+        <div class="col-sm-6 col-lg-5">
+            <label for="blog-search" class="form-label">Поиск по записям</label>
+            <input class="form-control" type="search" id="blog-search" name="q" value="{{ query }}" placeholder="Название или текст">
+        </div>
+        <div class="col-sm-3 col-lg-2">
+            <label for="blog-year" class="form-label">Год</label>
+            <select class="form-select" id="blog-year" name="year">
+                <option value="">Все годы</option>
+                {% for date in years %}
+                    <option value="{{ date.year }}"{% if year == date.year|stringformat:"s" %} selected{% endif %}>{{ date.year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-accent" type="submit">Найти</button>
+            {% if query or year %}<a class="btn btn-link project-link" href="{% url 'portfolio:blog' %}">Сбросить</a>{% endif %}
+        </div>
+    </form>
+
     <div class="blog-list d-grid gap-3">
-        <article class="blog-post">
-            <time class="eyebrow" datetime="2026-11-20">20 ноября 2026</time>
-            <h2>Как я собрала своё первое портфолио</h2>
-            <p>Начала с двух проектов и короткого рассказа о себе. Когда у сайта появились отдельные страницы, я вынесла шапку и подвал в общий шаблон. Теперь ссылки в меню можно поменять в одном файле.</p>
-        </article>
-        <article class="blog-post">
-            <time class="eyebrow" datetime="2026-11-13">13 ноября 2026</time>
-            <h2>Что происходит после нажатия «Отправить»</h2>
-            <p>Пока я делала форму обратной связи, разобралась, зачем Django проверяет данные на сервере. Теперь форма подсказывает, какое поле нужно исправить, а после успешной отправки сообщение появляется в админке.</p>
-        </article>
+        {% for post in page_obj %}
+            <article class="blog-post">
+                <time class="eyebrow d-block mb-2" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j E Y" }}</time>
+                <h2><a class="project-link" href="{% url 'portfolio:post_detail' post.slug %}">{{ post.title }}</a></h2>
+                <p>{{ post.body|striptags|truncatewords:30 }}</p>
+                <p class="small mt-3">Комментарии: {{ post.comments_count }}</p>
+            </article>
+        {% empty %}
+            {% if query or year %}
+                <p>По заданным условиям записей не найдено.</p>
+            {% else %}
+                <p>Здесь скоро появятся записи.</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="mt-4" aria-label="Страницы блога">
+            <ul class="pagination flex-wrap">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?{% if filter_params %}{{ filter_params }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Назад</a></li>
+                {% endif %}
+                {% for number in page_obj.paginator.page_range %}
+                    <li class="page-item{% if number == page_obj.number %} active{% endif %}">
+                        <a class="page-link" href="?{% if filter_params %}{{ filter_params }}&amp;{% endif %}page={{ number }}"{% if number == page_obj.number %} aria-current="page"{% endif %}>{{ number }}</a>
+                    </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?{% if filter_params %}{{ filter_params }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Вперёд</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
     </div>
 {% endblock %}
